@@ -1,0 +1,3 @@
+# Probative configuration for these cases: only curl may be built.
+[allowlist]
+repos = ["https://github.com/curl/curl"]

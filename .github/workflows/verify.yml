@@ -1,0 +1,78 @@
+# Verifies one bug report sent to curl's bug bounty: builds the affected curl
+# commit with AddressSanitizer, runs the reporter's PoC three times in a
+# sandbox and, for a real report, again on the fix commit.
+#
+# Run it by hand only (Actions > Verify a curl report > Run workflow). Never
+# add pull_request or other events that let someone else pick the case: the
+# PoC would run with this workflow's permissions.
+name: Verify a curl report
+
+on:
+  workflow_dispatch:
+    inputs:
+      case:
+        description: The report to verify
+        type: choice
+        default: curl-h1-1721098
+        options:
+          - curl-h1-1721098
+          - curl-h1-2823554
+          - curl-h1-2981245
+          - curl-h1-3242005
+          - curl-h1-3340109
+          - curl-h1-3392174
+          - curl-h1-3395218
+          - curl-h1-3395227
+          - curl-h1-3399774
+          - curl-h1-3459636
+          - curl-h1-3470095
+          - curl-h1-3506159
+          - curl-h1-3516186
+          - curl-h1-3516202
+          - curl-h1-3591944
+          - curl-h1-3749204
+          - curl-h1-3751697
+          - curl-h1-3916059
+          - curl-h1-4024222
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      # The PoC is not stored here: it is downloaded from the public HackerOne
+      # report, as its reporter published it, and kept only if its SHA-256
+      # matches the one the case pins.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: christianivanov/probative
+          ref: d67777d10028bc170b68f532878a9d8ed93bbfd6 # v0.1.0-alpha.4
+          path: probative
+          persist-credentials: false
+      - name: Fetch the PoC
+        env:
+          CASE: ${{ inputs.case }}
+        run: probative/eval/fetch.sh "cases/$CASE"
+
+      - id: probative
+        uses: christianivanov/probative@d67777d10028bc170b68f532878a9d8ed93bbfd6 # v0.1.0-alpha.4
+        with:
+          manifest: cases/${{ inputs.case }}/probative.toml
+          version: v0.1.0-alpha.4
+          config: config.toml
+
+      - name: Compare with the expected result
+        env:
+          CASE: ${{ inputs.case }}
+          OUTCOME: ${{ steps.probative.outputs.outcome }}
+        run: |
+          expected=$(sed -n 's/^outcome = "\(.*\)"/\1/p' "cases/$CASE/expected.toml")
+          echo "expected before the benchmark: $expected, got: $OUTCOME"
+          echo "**Expected before the benchmark:** \`$expected\` · **Got:** \`$OUTCOME\`" >> "$GITHUB_STEP_SUMMARY"

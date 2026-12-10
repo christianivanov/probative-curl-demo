@@ -10,7 +10,7 @@ For each report, Probative builds the affected curl commit with AddressSanitizer
 2. In your fork, open **Actions**, enable workflows, and choose **Verify a curl report**.
 3. Click **Run workflow** and pick a report.
 
-GitHub's runners build curl and run the PoC; it takes about RUN_TIME minutes. The job summary shows the result, the result expected before the benchmark, and a summary of the verdict; the signed verdict is attached to the run as an artifact.
+GitHub's runners build curl and run the PoC; it takes about 4 minutes. The job summary shows the result, the result expected before the benchmark, and a summary of the verdict; the signed verdict is attached to the run as an artifact.
 
 In a fork, the verdict is signed with a key made for that run only, so it proves nothing about who ran it. What you are checking is the result, on a machine neither of us controls.
 
